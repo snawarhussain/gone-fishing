@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test the committed engine
+        run: npm test
+      - name: Rebuild the engine from source and test again
+        run: |
+          pip install ziglang==0.13.0
+          ./build.sh
+          npm test
+      - name: Fuzz the engine natively under sanitizers
+        run: |
+          cc -O1 -g -fsanitize=address,undefined -o /tmp/gf_fuzz test/fuzz.c -lm
+          /tmp/gf_fuzz 1 20
